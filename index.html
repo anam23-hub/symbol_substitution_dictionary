@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SymbolDict · Dual-BST Dictionary</title>
+<style>
+:root{--bg:#06070c;--card:rgba(255,255,255,.04);--line:rgba(255,255,255,.09);--tx:#e8ebf5;--mut:#8a92a8;--cy:#22d3ee;--vi:#8b5cf6;--ok:#34d399;--err:#fb7185;
+--sans:"Inter","SF Pro Display","Segoe UI",system-ui,sans-serif;--mono:"JetBrains Mono","SF Mono",ui-monospace,Consolas,monospace}
+*{box-sizing:border-box;margin:0}
+body{min-height:100vh;color:var(--tx);font:15px/1.5 var(--sans);background:
+radial-gradient(900px 500px at 12% -10%,rgba(139,92,246,.22),transparent 60%),
+radial-gradient(800px 500px at 100% 10%,rgba(34,211,238,.14),transparent 60%),var(--bg);padding:24px clamp(16px,3vw,40px) 40px}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:22px;gap:12px}
+.logo{display:flex;gap:14px;align-items:center}
+.gem{width:38px;height:38px;border-radius:12px;background:linear-gradient(135deg,var(--cy),var(--vi));box-shadow:0 0 28px rgba(34,211,238,.4),0 0 40px rgba(139,92,246,.35)}
+h1{font-size:22px;font-weight:700;letter-spacing:-.02em}
+.logo p{color:var(--mut);font-size:13px}
+.pill{font-size:12.5px;padding:6px 12px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--mut)}
+.pill.ok{color:var(--ok);border-color:rgba(52,211,153,.35)}
+main{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(320px,1fr);gap:18px;align-items:start}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);box-shadow:0 20px 50px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.05)}
+.card h2{font-size:15px;font-weight:650;margin-bottom:12px;letter-spacing:-.01em}
+aside{display:grid;gap:18px}
+.bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.seg{display:flex;padding:3px;border-radius:12px;background:rgba(0,0,0,.35);border:1px solid var(--line)}
+.seg button{border:0;background:none;color:var(--mut);padding:7px 14px;border-radius:9px;font:600 13px var(--sans);cursor:pointer;transition:.2s}
+.seg button:hover{color:var(--tx)}
+.seg button.on{color:#fff;background:linear-gradient(135deg,rgba(34,211,238,.28),rgba(139,92,246,.35));box-shadow:0 0 18px rgba(139,92,246,.35)}
+.sp{flex:1}
+#stats{color:var(--mut);font-size:13px}
+.ico{width:34px;height:34px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--tx);font:600 16px var(--sans);cursor:pointer;transition:.2s}
+.ico:hover{border-color:var(--cy);box-shadow:0 0 14px rgba(34,211,238,.3)}
+.stage{position:relative;border-radius:14px;background:radial-gradient(circle at 50% 0,rgba(139,92,246,.10),transparent 70%),rgba(0,0,0,.35);border:1px solid var(--line);overflow:hidden}
+#svg{display:block;width:100%;height:min(62vh,560px);min-height:380px;cursor:grab;touch-action:none}
+#svg:active{cursor:grabbing}
+.hint{position:absolute;left:12px;bottom:10px;font-size:12px;color:var(--mut);pointer-events:none}
+.edge{fill:none;stroke:rgba(138,146,168,.38);stroke-width:1.6;transition:stroke .3s,stroke-width .3s}
+.edge.on{stroke:url(#eg);stroke-width:3;filter:url(#glow)}
+.node{filter:drop-shadow(0 0 7px rgba(139,92,246,.35));cursor:default}
+.node .in{animation:fade .5s both}
+@keyframes fade{from{opacity:0}}
+.node rect{fill:#0d1120;stroke:rgba(167,139,250,.5);stroke-width:1.4;transition:.25s}
+.node:hover rect{stroke:var(--cy)}
+.node.on rect{fill:#0a2431;stroke:var(--cy)}
+.node.hit rect{fill:url(#hg);fill-opacity:.5;stroke:#cffafe;filter:url(#glow)}
+.node.miss rect{fill:#2a0f1a;stroke:var(--err)}
+.lab{fill:#fff;font:700 15px var(--sans);text-anchor:middle}
+.sub{fill:var(--mut);font:10.5px var(--mono);text-anchor:middle}
+.empty{fill:var(--mut);font:14px var(--sans);text-anchor:middle}
+#trace{display:flex;gap:8px;flex-wrap:wrap;min-height:38px;margin-top:12px;align-items:center}
+.step{font:12.5px var(--mono);padding:5px 10px;border-radius:9px;background:rgba(34,211,238,.08);border:1px solid rgba(34,211,238,.25);color:#bdf4ff;animation:fade .3s both}
+.step.hit{background:rgba(139,92,246,.18);border-color:rgba(167,139,250,.6);color:#e6dcff}
+.step.miss{background:rgba(251,113,133,.1);border-color:rgba(251,113,133,.4);color:#ffc2cc}
+.row{display:flex;gap:8px}
+input{flex:1;min-width:0;padding:10px 12px;border-radius:11px;border:1px solid var(--line);background:rgba(0,0,0,.35);color:var(--tx);font:14px var(--mono);outline:0;transition:.2s}
+input:focus{border-color:var(--cy);box-shadow:0 0 0 3px rgba(34,211,238,.15)}
+.btn{padding:10px 16px;border-radius:11px;border:0;color:#fff;font:600 14px var(--sans);cursor:pointer;background:linear-gradient(135deg,#0ea5c6,var(--vi));transition:.2s;white-space:nowrap}
+.btn:hover{transform:translateY(-1px);box-shadow:0 6px 22px rgba(139,92,246,.45)}
+.btn.ghost{background:rgba(251,113,133,.12);border:1px solid rgba(251,113,133,.4);color:#ffb3bf}
+.btn.ghost:hover{box-shadow:0 6px 22px rgba(251,113,133,.25)}
+.out{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;min-height:30px}
+.chip{font:13px var(--mono);padding:4px 10px;border-radius:8px;background:rgba(255,255,255,.05);border:1px solid var(--line);transition:.2s}
+.chip.cur{border-color:var(--cy);color:#fff;background:rgba(34,211,238,.15);box-shadow:0 0 14px rgba(34,211,238,.35)}
+.sub2{font-size:12.5px;color:var(--mut);margin:12px 0 6px}
+#msgline{margin-top:10px;font-size:13px;min-height:20px}
+#msgline.ok{color:var(--ok)}#msgline.err{color:var(--err)}
+#dict{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;max-height:230px;overflow:auto}
+#dict li{display:flex;gap:8px;align-items:center;padding:8px 11px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.03);transition:.2s}
+#dict li:hover{border-color:var(--vi);background:rgba(139,92,246,.1)}
+#dict b{font-size:15px;color:var(--cy);width:14px}
+#dict i{color:var(--mut);font-style:normal}
+#dict code{font:13px var(--mono)}
+.badge{font:12px var(--mono);color:var(--mut);margin-left:6px}
+@media(max-width:980px){main{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+:focus-visible{outline:2px solid var(--cy);outline-offset:2px}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"><div class="gem"></div><div><h1>SymbolDict</h1><p>Symbol and code dictionary on two binary search trees</p></div></div>
+  <span id="status" class="pill">Connecting…</span>
+</header>
+
+<main>
+  <section class="card">
+    <div class="bar">
+      <div class="seg" role="tablist">
+        <button id="tabSymbol" class="on" onclick="setView('symbol')">Symbol tree (A–Z)</button>
+        <button id="tabCode" onclick="setView('code')">Code tree (0/1)</button>
+      </div>
+      <span class="sp"></span><span id="stats"></span>
+      <button class="ico" title="Zoom in" onclick="zoom(1/1.25)">+</button>
+      <button class="ico" title="Zoom out" onclick="zoom(1.25)">−</button>
+      <button class="ico" title="Fit tree" onclick="fit(true)">⤢</button>
+    </div>
+    <div class="stage">
+      <svg id="svg">
+        <defs>
+          <filter id="glow" filterUnits="userSpaceOnUse" x="-6000" y="-6000" width="12000" height="12000"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+          <linearGradient id="hg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22d3ee"/><stop offset="1" stop-color="#8b5cf6"/></linearGradient>
+          <linearGradient id="eg" gradientUnits="userSpaceOnUse" x1="-6000" y1="0" x2="6000" y2="0"><stop offset="0" stop-color="#22d3ee"/><stop offset="1" stop-color="#a78bfa"/></linearGradient>
+        </defs>
+        <g id="scene"></g>
+      </svg>
+      <div class="hint">Scroll to zoom, drag to pan</div>
+    </div>
+    <div id="trace"></div>
+  </section>
+
+  <aside>
+    <div class="card">
+      <h2>Encode a message</h2>
+      <div class="row"><input id="msg" placeholder="Type letters, e.g. ABBA" autocomplete="off"><button class="btn" onclick="doEncode()">Encode</button></div>
+      <div class="out" id="encOut"></div>
+    </div>
+
+    <div class="card">
+      <h2>Decode 0/1 codes</h2>
+      <div class="row"><input id="codes" placeholder="Separate with spaces, e.g. 01 1 001" autocomplete="off"><button class="btn" onclick="doDecode()">Decode</button></div>
+      <div class="out" id="decOut"></div>
+    </div>
+
+    <div class="card">
+      <h2>Edit the dictionary</h2>
+      <div class="row"><input id="aSym" maxlength="1" placeholder="Symbol" style="max-width:96px" autocomplete="off"><input id="aCode" placeholder="Code, e.g. 0001" autocomplete="off"><button class="btn" onclick="doAdd()">Add</button></div>
+      <div class="row" style="margin-top:8px"><input id="dSym" maxlength="1" placeholder="Symbol to remove" autocomplete="off"><button class="btn ghost" onclick="doDelete()">Delete</button></div>
+      <div id="msgline"></div>
+    </div>
+
+    <div class="card">
+      <h2><span id="dictTitle">Inorder dictionary, A to Z</span><span class="badge" id="dictCount"></span></h2>
+      <ul id="dict"></ul>
+    </div>
+  </aside>
+</main>
+
+<script>
+const $ = s => document.querySelector(s), sleep = ms => new Promise(r => setTimeout(r, ms));
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const SLOT = 104, LEVEL = 96;
+const svg = $('#svg'), scene = $('#scene');
+let T = {symbol: null, code: null}, lay = {symbol: {nodes: [], edges: []}, code: {nodes: [], edges: []}};
+let view = 'symbol', run = 0, vb = {x: 0, y: 0, w: 800, h: 500}, raf = 0;
+
+// ---------- talking to the C++ server (query parameters, JSON back) ----------
+let online = true, demo = null;
+async function api(name, params = {}) {
+  if (online) {
+    try {
+      const q = Object.entries(params).map(([k, v]) => k + '=' + encodeURIComponent(v)).join('&');
+      const r = await fetch('/api/' + name + '?' + q, {cache: 'no-store'});
+      return await r.json();
+    } catch (e) { online = false; }
+  }
+  return localApi(name, params);
+}
+
+// ---------- fallback: the same BST logic in JavaScript, used when the C++ server is not reachable ----------
+const mk = (s, c) => ({symbol: s, code: c, left: null, right: null});
+const keyOf = (n, by) => by === 'symbol' ? n.symbol : n.code;
+function ins(r, s, c, by) {
+  if (!r) return mk(s, c);
+  const a = by === 'symbol' ? s : c, b = keyOf(r, by);
+  if (a < b) r.left = ins(r.left, s, c, by); else if (a > b) r.right = ins(r.right, s, c, by);
+  return r;
+}
+function find(r, k, by) { while (r && keyOf(r, by) !== k) r = k < keyOf(r, by) ? r.left : r.right; return r; }
+function del(r, k, by) {
+  if (!r) return r;
+  if (k < keyOf(r, by)) r.left = del(r.left, k, by);
+  else if (k > keyOf(r, by)) r.right = del(r.right, k, by);
+  else {
+    if (!r.left) return r.right; if (!r.right) return r.left;
+    let m = r.right; while (m.left) m = m.left;
+    r.symbol = m.symbol; r.code = m.code; r.right = del(r.right, keyOf(m, by), by);
+  }
+  return r;
+}
+function localApi(name, p) {
+  if (!demo) { demo = {s: null, c: null}; [['A', '1'], ['B', '01'], ['C', '001']].forEach(([s, c]) => { demo.s = ins(demo.s, s, c, 'symbol'); demo.c = ins(demo.c, s, c, 'code'); }); }
+  const trees = () => ({symbolTree: demo.s, codeTree: demo.c});
+  if (name === 'tree') return trees();
+  if (name === 'encode') return {encoded: Array.from(p.msg).map(ch => { const n = find(demo.s, ch.toUpperCase(), 'symbol'); return n ? n.code : '?'; }).join(' ')};
+  if (name === 'decode') return {decoded: p.codes.trim().split(/\s+/).map(t => { const n = find(demo.c, t, 'code'); return n ? n.symbol : '?'; }).join('')};
+  const sym = (p.symbol || '').toUpperCase()[0] || '', cd = p.code || '';
+  let msg;
+  if (name === 'add') {
+    if (sym < 'A' || sym > 'Z' || !sym) msg = 'Symbol must be a letter A-Z';
+    else if (!/^[01]+$/.test(cd)) msg = 'Code must contain only 0 and 1';
+    else if (find(demo.s, sym, 'symbol')) msg = 'Symbol already exists, duplication not allowed';
+    else if (find(demo.c, cd, 'code')) msg = 'Code already exists, duplication not allowed';
+    else { demo.s = ins(demo.s, sym, cd, 'symbol'); demo.c = ins(demo.c, sym, cd, 'code'); msg = 'Added successfully!'; }
+  } else {
+    const n = sym && find(demo.s, sym, 'symbol');
+    if (!n) msg = 'Symbol not found';
+    else { const code = n.code; demo.s = del(demo.s, sym, 'symbol'); demo.c = del(demo.c, code, 'code'); msg = 'Deleted successfully!'; }
+  }
+  return {message: msg, ...trees()};
+}
+
+// ---------- layout: x = inorder position, y = depth ----------
+function layout(root) {
+  const nodes = [], edges = []; let i = 0, id = 0;
+  (function walk(n, d) {
+    if (!n) return;
+    n.id = id++; walk(n.left, d + 1);
+    n.x = i++ * SLOT; n.y = d * LEVEL; nodes.push(n);
+    walk(n.right, d + 1);
+  })(root, 0);
+  nodes.forEach(n => { if (n.left) edges.push([n, n.left]); if (n.right) edges.push([n, n.right]); });
+  return {nodes, edges};
+}
+const height = n => n ? 1 + Math.max(height(n.left), height(n.right)) : 0;
+const inorder = (n, a = []) => { if (n) { inorder(n.left, a); a.push(n); inorder(n.right, a); } return a; };
+const labels = n => view === 'symbol' ? [n.symbol, n.code] : [n.code, n.symbol];
+
+function setTrees(d) {
+  T.symbol = d.symbolTree; T.code = d.codeTree;
+  lay.symbol = layout(T.symbol); lay.code = layout(T.code);
+  render(); fit(true);
+}
+
+// ---------- drawing ----------
+function render() {
+  const {nodes, edges} = lay[view];
+  if (!nodes.length) scene.innerHTML = '<text class="empty" x="0" y="0">This tree is empty. Add a symbol to start.</text>';
+  else scene.innerHTML =
+    edges.map(([p, c]) => {
+      const m = (c.y - p.y - 46) / 2;
+      return `<path class="edge" id="e${p.id}_${c.id}" d="M${p.x} ${p.y + 23}C${p.x} ${p.y + 23 + m},${c.x} ${c.y - 23 - m},${c.x} ${c.y - 23}"/>`;
+    }).join('') +
+    nodes.map(n => {
+      const [a, b] = labels(n), w = Math.max(56, a.length * 10, b.length * 6.5) + 28;
+      return `<g class="node" id="n${n.id}" transform="translate(${n.x} ${n.y})"><g class="in" style="animation-delay:${n.y / LEVEL * 70}ms"><rect x="${-w / 2}" y="-23" width="${w}" height="46" rx="15"/><text class="lab" y="-2">${esc(a)}</text><text class="sub" y="14">${esc(b)}</text></g></g>`;
+    }).join('');
+  $('#stats').textContent = `${nodes.length} nodes, height ${height(T[view])}`;
+  $('#dictTitle').textContent = view === 'symbol' ? 'Inorder dictionary, A to Z' : 'Inorder dictionary, by code';
+  $('#dictCount').textContent = nodes.length;
+  $('#dict').innerHTML = inorder(T[view]).map(n => `<li><b>${esc(n.symbol)}</b><i>→</i><code>${esc(n.code)}</code></li>`).join('');
+}
+
+function setView(v) {
+  view = v; run++;
+  $('#tabSymbol').classList.toggle('on', v === 'symbol');
+  $('#tabCode').classList.toggle('on', v === 'code');
+  $('#trace').innerHTML = ''; render(); fit(true);
+}
+
+// ---------- zoom, pan, auto-centre ----------
+function setVB() { svg.setAttribute('viewBox', `${vb.x} ${vb.y} ${vb.w} ${vb.h}`); }
+function tween(t, anim) {
+  cancelAnimationFrame(raf);
+  if (!anim) { vb = t; setVB(); return; }
+  const s = {...vb}, t0 = performance.now();
+  (function f(now) {
+    const k = Math.min(1, (now - t0) / 420), e = 1 - Math.pow(1 - k, 3);
+    for (const q in t) vb[q] = s[q] + (t[q] - s[q]) * e;
+    setVB(); if (k < 1) raf = requestAnimationFrame(f);
+  })(t0);
+}
+function fit(anim) {
+  const ns = lay[view].nodes; if (!ns.length) return tween({x: -400, y: -120, w: 800, h: 400}, anim);
+  const xs = ns.map(n => n.x), ys = ns.map(n => n.y);
+  let x0 = Math.min(...xs) - 90, x1 = Math.max(...xs) + 90, y0 = Math.min(...ys) - 60, y1 = Math.max(...ys) + 60;
+  let w = x1 - x0, h = y1 - y0, ar = svg.clientWidth / svg.clientHeight;
+  if (w < 640) { x0 -= (640 - w) / 2; w = 640; }
+  if (h < 360) { y0 -= (360 - h) / 2; h = 360; }
+  if (w / h < ar) { const nw = h * ar; x0 -= (nw - w) / 2; w = nw; } else { const nh = w / ar; y0 -= (nh - h) / 2; h = nh; }
+  tween({x: x0, y: y0, w, h}, anim);
+}
+function zoom(f, cx = .5, cy = .5) {
+  const mx = vb.x + cx * vb.w, my = vb.y + cy * vb.h;
+  vb = {x: mx - (mx - vb.x) * f, y: my - (my - vb.y) * f, w: vb.w * f, h: vb.h * f}; setVB();
+}
+svg.addEventListener('wheel', e => {
+  e.preventDefault(); const r = svg.getBoundingClientRect();
+  zoom(e.deltaY > 0 ? 1.12 : 1 / 1.12, (e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height);
+}, {passive: false});
+let drag = false;
+svg.addEventListener('pointerdown', e => { drag = true; svg.setPointerCapture(e.pointerId); });
+svg.addEventListener('pointerup', () => drag = false);
+svg.addEventListener('pointermove', e => {
+  if (!drag) return;
+  vb.x -= e.movementX * vb.w / svg.clientWidth; vb.y -= e.movementY * vb.h / svg.clientHeight; setVB();
+});
+addEventListener('resize', () => fit(false));
+
+// ---------- the traversal animation: root -> left/right -> target ----------
+const clearHL = () => scene.querySelectorAll('.on,.hit,.miss').forEach(e => e.classList.remove('on', 'hit', 'miss'));
+const addStep = (t, c = '') => $('#trace').insertAdjacentHTML('beforeend', `<span class="step ${c}">${esc(t)}</span>`);
+
+async function walk(which, key, tok) {
+  if (view !== which) setView(which);
+  run = tok; clearHL(); $('#trace').innerHTML = '';
+  let n = T[which], prev = null;
+  addStep(`Searching ${key}`);
+  if (!n) { addStep('Tree is empty', 'miss'); return false; }
+  while (n) {
+    if (tok !== run) return false;
+    document.getElementById('n' + n.id).classList.add('on');
+    if (prev) document.getElementById(`e${prev.id}_${n.id}`).classList.add('on');
+    const k = which === 'symbol' ? n.symbol : n.code;
+    if (key === k) {
+      document.getElementById('n' + n.id).classList.add('hit');
+      addStep(`${key} = ${k}: found`, 'hit'); await sleep(420); return true;
+    }
+    const left = key < k;
+    addStep(`${key} ${left ? '<' : '>'} ${k}, go ${left ? 'left' : 'right'}`);
+    await sleep(520); prev = n; n = left ? n.left : n.right;
+  }
+  if (tok === run) { document.getElementById('n' + prev.id).classList.add('miss'); addStep(`${key} is not in this tree`, 'miss'); }
+  return false;
+}
+
+// ---------- actions ----------
+const chips = (arr) => arr.map((c, i) => `<span class="chip" id="${arr.id}${i}">${esc(c)}</span>`).join('');
+function mark(prefix, i) { document.querySelectorAll('.chip.cur').forEach(c => c.classList.remove('cur')); const e = document.getElementById(prefix + i); if (e) e.classList.add('cur'); }
+
+async function doEncode() {
+  const msg = $('#msg').value; if (!msg) return;
+  const tok = ++run, d = await api('encode', {msg}), codes = d.encoded.split(' ');
+  codes.id = 'enc'; $('#encOut').innerHTML = chips(codes);
+  const chars = Array.from(msg);
+  for (let i = 0; i < chars.length && tok === run; i++) {
+    mark('enc', i); await walk('symbol', chars[i].toUpperCase(), tok); await sleep(260);
+  }
+}
+async function doDecode() {
+  const text = $('#codes').value.trim(); if (!text) return;
+  const tok = ++run, d = await api('decode', {codes: text}), toks = text.split(/\s+/), out = Array.from(d.decoded);
+  out.id = 'dec'; $('#decOut').innerHTML = chips(out);
+  for (let i = 0; i < toks.length && tok === run; i++) {
+    mark('dec', i); await walk('code', toks[i], tok); await sleep(260);
+  }
+}
+function say(m, ok) { const e = $('#msgline'); e.textContent = m; e.className = ok ? 'ok' : 'err'; }
+async function doAdd() {
+  const symbol = $('#aSym').value, code = $('#aCode').value, d = await api('add', {symbol, code}), ok = d.message.startsWith('Added');
+  say(d.message, ok); setTrees(d);
+  if (ok) { $('#aSym').value = $('#aCode').value = ''; await sleep(450); walk('symbol', symbol.toUpperCase(), ++run); }
+}
+async function doDelete() {
+  const symbol = $('#dSym').value; if (!symbol) return say('Enter a symbol to remove', false);
+  const tok = ++run, found = await walk('symbol', symbol.toUpperCase(), tok);
+  const d = await api('delete', {symbol}); say(d.message, found); setTrees(d); if (found) $('#dSym').value = '';
+}
+[['#msg', doEncode], ['#codes', doDecode], ['#aCode', doAdd], ['#dSym', doDelete]].forEach(([s, f]) => $(s).addEventListener('keydown', e => e.key === 'Enter' && f()));
+
+// ---------- start ----------
+api('tree').then(d => {
+  setTrees(d); const s = $('#status');
+  s.textContent = online ? 'Server online' : 'Offline demo: C++ server not reached'; s.classList.toggle('ok', online);
+});
+setVB();
+</script>
+</body>
+</html>
